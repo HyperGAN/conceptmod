@@ -5,15 +5,15 @@ backend-path = ["."]
 
 [project]
 name = "conceptmod"
-version = "3.1.2"
+version = "3.2.0"
 description = "Model-independent concept editing plans, execution and artifacts"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
-    "torch>=2.8,<3",
-    "particlegan==0.11.0",
+    "torch>=2.13,<3",
+    "particlegan==0.16.0",
 ]
 
 [project.optional-dependencies]

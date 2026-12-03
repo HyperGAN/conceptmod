@@ -1,43 +1,30 @@
 # Particle LoRA tensor integration
 
-Core pins ParticleGAN 0.11.0. `ParticleLoRAGenerator` binds sampled particle
-codes to explicit low-rank branches on a caller-owned frozen host. The official `GANTrainer`
-owns EMPF, DualNorm, prior updates and checkpoint arithmetic. Fresh
-trainers explicitly use upstream's `empf` preset; Conceptmod does not replace
-its loss, regularizer, optimizer or numerical profile. The pinned
-[upstream release](https://github.com/HyperGAN/ParticleGAN/releases/tag/v0.11.0)
-supplies that implementation; CPU integration checks are not a new
-pretrained-model qualification or learning-rate comparison.
+Conceptmod pins ParticleGAN 0.16.0. `ParticleLoRAGenerator` binds sampled
+particle codes to explicit low-rank branches on a caller-owned frozen host.
+Fresh trainers use the upstream `unified_v17` preset. ParticleGAN's
+`GANTrainer` supplies the loss, regularizers, optimizers, prior updates,
+and checkpoint arithmetic. [Upstream release](https://github.com/HyperGAN/ParticleGAN/releases/tag/v0.16.0)
 
-Dimensions, budget and explicit no-weight-EMA settings are supplied. Raw current
-weights are used; no generator, critic or prior weight averaging is enabled.
-Official scalar optimizer statistics are unchanged. Historical paired-logistic
-research games remain separately under `conceptmod.research`.
+The caller supplies dimensions and a training budget. The trainer uses raw
+generator, critic, and prior weights with weight EMA and served averaging
+disabled. ParticleGAN owns its scalar optimizer statistics. Paired-logistic
+research games live under `conceptmod.research`.
 
-Regularization runs on **every update**: `reg_every=1` in the recipe becomes
-`lazy_k=1` in the actual upstream penalty kernel. An explicit recipe with a
-larger interval is rejected before trainer construction. Tests compare every
-recipe field against `get_recipe("empf", ...)`, check actual optimizer-group
-rates, and observe a regularizer application on each consecutive update.
+Regularization runs on **every update**. The recipe requires `reg_every=1`.
+Tests compare the recipe with ParticleGAN's `get_recipe("unified_v17", ...)`,
+inspect the optimizer groups, and observe the critic penalty on each update.
 
-| EMPF setting | Value |
+| Unified v17 setting | Value |
 | --- | --- |
-| Initial generator / critic / particle-bank learning rates | 0.012 / 0.018 / 0.03 |
-| Schedule | Cosine, using the declared total budget |
-| Critic regularizer interval / coefficient / kappa | 1 / 1 / 1 |
-| Optimizer / momentum / smoothing | DualNorm / 0 / 0.001 |
-| Convolution / convolution rule | Per offset / quintic |
-| Dense profile / SVD backend | `newton_schulz_hybrid_v1` / batched |
-| EMPF critic `ebi_beta` | 6 |
-| Prior regularizer / weight | EMPF / 0.01 |
-| `ucd_weight` / routing temperature | 0.02 / 0.25 |
+| Initial generator / critic / particle-bank learning rates | 0.014 / 0.021 / 0.0406 |
+| Optimizer family | `unified_v17_equil` |
+| Critic regularizer interval | 1 |
 | Training precision profile | `bf16_channels_last` (upstream support rules apply) |
 | Weight EMA / served averaging | Disabled / disabled |
 
-These are the stock ParticleGAN 0.11.0 EMPF hyperparameters. Task dimensions
-and budget are caller-owned; a model-specific tuned recipe must be supplied
-explicitly and retains its saved fields. No previous search or measured rate is
-replaced by these starting values.
+These rates come from the stock recipe. Pass a model-specific tuned recipe
+explicitly to use its saved settings. Verification covers CPU tensor fixtures.
 
 ```python
 import torch
@@ -72,17 +59,17 @@ restored.load_state_dict(checkpoint)
 An explicit `recipe` owns the particle dimensions, batch size and budget; the
 factory's dimension/budget keywords are used only when it constructs a fresh
 default. The saved latent dimension must match the generator. Explicit upstream
-`bispf_optimized`, `empf` and `rhbi` recipes are supported with `ema_decay=0.0`
+Unified v17, BISPF, EMPF, and RHBI recipes are supported with `ema_decay=0.0`
 and `serve_average=0.0`. Recipes enabling weight EMA, averaged serving or a
 legacy EMA critic anchor are rejected before trainer construction. The official
-zero-decay checkpoint copies mirror raw current weights; no moving-weight
-history is used.
+zero-decay checkpoint copies mirror raw current weights.
 
-The EMPF default must not reinterpret an older run. A mismatched recipe is
-rejected by the upstream checkpoint loader. Its existing schema, execution and
-optimizer validation stays intact: checkpoints that upstream cannot exactly
-restore must use their original pinned runtime. Saved weights, initialization,
-completed updates and earlier learning-rate results are not migrated or replayed.
+Reconstruct the trainer from its saved recipe. The upstream loader checks the
+recipe, schema, execution mode, and optimizer state. A saved ParticleGAN 0.11.0
+EMPF CPU fixture reproduced its next update on 0.16.0, including optimizer
+state and random streams. Conceptmod 3.1.2 provides the original ParticleGAN
+0.11.0 runtime for earlier EMPF runs.
+[Conceptmod 3.1.2 release](https://github.com/HyperGAN/conceptmod/releases/tag/v3.1.2)
 
 The host is modified in place and must already be frozen. Adapters remain
 FP32; residuals are cast to the host output dtype. One sampled particle code
@@ -108,7 +95,7 @@ weight tensors. Reentrant and nonreentrant activation-checkpoint recomputation,
 nested/concurrent forwards and exact next-update trainer replay have executable
 CPU regressions in `tests/test_particle_lora.py`. Replay checks compare the
 complete next-step state, including optimizers, formulation records and random
-streams, for RHBI, BISPF and EMPF.
+streams, for Unified v17, RHBI, BISPF and EMPF.
 
 Verification results and the two unchanged historical scientific outcome
 assertions are recorded in [plan.md](plan.md). Original 2.x measurements remain

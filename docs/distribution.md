@@ -1,7 +1,7 @@
 # Core package and particle-sliders template
 
 Conceptmod follows the model-independent distribution boundary in
-[particle-sliders-core 0.15.1](https://github.com/HyperGAN/particle-sliders/blob/c13890f8e2a1ecf1dc8eb9f2a37f9187cb9fea78/packages/particle-sliders-core/SHARED-CORE-BOUNDARY.md).
+[particle-sliders-core 0.16.0](https://github.com/HyperGAN/particle-sliders/blob/317e0c1c1a234db5d440ab3fad97f50b62e0a04b/packages/particle-sliders-core/SHARED-CORE-BOUNDARY.md).
 
 | Boundary | particle-sliders template | Conceptmod |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Conceptmod follows the model-independent distribution boundary in
 | Distribution | Reviewed module list; no native implementations or research runners | 19 reviewed modules; no native implementations, research or PEFT test fixture |
 | Editable installs | Strict PEP 660, same boundary as wheels | Same strict installation policy |
 | Checkpoints and weights | Explicit exact continuation; raw current weights | Same ownership guarantees; complete inference bundles are separate |
-| Numerical implementation | Conditional ParticleGAN response lifecycle, PG 0.11.0 | Concept-editing DSL/session API, PG 0.11.0; fresh particle-LoRA trainers use EMPF with `lazy_k=1` |
+| Numerical implementation | Conditional ParticleGAN 0.16.0 response lifecycle | Concept-editing DSL and sessions with ParticleGAN 0.16.0. Fresh particle-LoRA trainers use Unified v17 and regularize every update. |
 
 These are corresponding ownership boundaries, not interchangeable numerical
 APIs. Packaging does not upgrade an optimizer, change a formulation or qualify
@@ -24,7 +24,7 @@ directory difference does not expose additional installed modules.
 ## Install a versioned package
 
 ```sh
-python -m pip install https://github.com/HyperGAN/conceptmod/releases/download/v3.1.2/conceptmod-3.1.2-py3-none-any.whl
+python -m pip install https://github.com/HyperGAN/conceptmod/releases/download/v3.2.0/conceptmod-3.2.0-py3-none-any.whl
 conceptmod validate --phrase 'red=blue'
 ```
 
@@ -32,13 +32,13 @@ The release includes a wheel, source distribution and SHA-256 checksums. A pinne
 VCS install is also supported:
 
 ```sh
-python -m pip install 'git+https://github.com/HyperGAN/conceptmod.git@v3.1.2'
+python -m pip install 'git+https://github.com/HyperGAN/conceptmod.git@v3.2.0'
 ```
 
 To install from a local checkout, run `python -m pip install .`. Conceptmod
-3.1.2 uses the official ParticleGAN 0.11.0 package from PyPI. Fresh particle-LoRA
-trainers select EMPF and apply its regularizer every update.
-[Release notes](releases/3.1.2.md).
+3.2.0 uses ParticleGAN 0.16.0 from PyPI and requires PyTorch 2.13 or later.
+Fresh particle-LoRA trainers use Unified v17 and regularize every update.
+[Release notes](releases/3.2.0.md)
 
 Install a [model product](providers.md) separately when execution needs one.
 
@@ -64,8 +64,8 @@ python scripts/check_distribution.py --installed
 python -m pytest -q
 python -m build
 python -m twine check dist/*
-python scripts/check_distribution.py --wheel dist/conceptmod-3.1.2-py3-none-any.whl
-python -m pip install --force-reinstall --no-deps dist/conceptmod-3.1.2-py3-none-any.whl
+python scripts/check_distribution.py --wheel dist/conceptmod-3.2.0-py3-none-any.whl
+python -m pip install --force-reinstall --no-deps dist/conceptmod-3.2.0-py3-none-any.whl
 python scripts/check_distribution.py --installed
 ```
 

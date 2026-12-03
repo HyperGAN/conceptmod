@@ -82,7 +82,7 @@ def test_docs_do_not_tell_you_to_run_toys_from_particlegan():
     assert "-e ." in requirements
     import tomllib
     dependencies = tomllib.loads(pyproject)["project"]["dependencies"]
-    assert "particlegan==0.11.0" in dependencies
+    assert "particlegan==0.16.0" in dependencies
     for path in (ROOT / "conceptmod").rglob("*.py"):
         tree = ast.parse(path.read_text(), filename=str(path))
         for node in ast.walk(tree):

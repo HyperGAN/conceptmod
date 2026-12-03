@@ -8,8 +8,9 @@ import torch
 from torch import nn
 from torch.utils.checkpoint import checkpoint
 
-from particlegan import GANTrainer, ParticlePrior, Recipe, get_recipe
-from particlegan.empf import EMPFCriticPenalty, EMPFPriorRegularizer
+from particlegan import (GANTrainer, ParticlePrior, Recipe, UnifiedV17CriticPenalty,
+                         UnifiedV17PriorRegularizer, get_recipe)
+from particlegan.recipes import DEFAULT_RECIPE
 from conceptmod.particle_lora import ParticleLoRAGenerator
 
 
@@ -38,25 +39,25 @@ def test_official_recipe_updates_lora_and_real_prior_keeps_base_frozen():
     assert isinstance(trainer, GANTrainer)
     assert type(trainer.prior) is ParticlePrior
     assert trainer.prior.z.shape == (128, 4)
-    assert trainer.recipe == get_recipe("empf", z_dim=4, num_particles=128,
+    assert trainer.recipe == get_recipe(DEFAULT_RECIPE, z_dim=4, num_particles=128,
                                        batch_size=8, total_steps=8,
                                        reg_every=1, ema_decay=0.0, serve_average=0.0)
-    assert trainer.recipe.name == "empf"
-    assert trainer.recipe.optimizer_family == "dualnorm"
+    assert trainer.recipe.name == "unified_v17"
+    assert trainer.recipe.optimizer_family == "unified_v17_equil"
     assert trainer.recipe.ema_decay == 0.0
     assert trainer.recipe.serve_average == 0.0
     assert getattr(trainer.opt_d, "ema_critic", None) is None
-    assert isinstance(trainer.penalty, EMPFCriticPenalty)
-    assert isinstance(trainer.prior_regularizer, EMPFPriorRegularizer)
-    assert trainer.recipe.reg_every == trainer.penalty.regularizer.lazy_k == 1
-    assert [g["lr"] for g in trainer.opt_g.param_groups] == pytest.approx([0.012, 0.03])
-    assert [g["lr"] for g in trainer.opt_d.param_groups] == pytest.approx([0.018])
+    assert isinstance(trainer.penalty, UnifiedV17CriticPenalty)
+    assert isinstance(trainer.prior_regularizer, UnifiedV17PriorRegularizer)
+    assert trainer.recipe.reg_every == 1
+    assert [g["lr"] for g in trainer.opt_g.param_groups] == pytest.approx([0.014, 0.0406])
+    assert [g["lr"] for g in trainer.opt_d.param_groups] == pytest.approx([0.021])
     before = trainer.prior.z.detach().clone()
     for index in range(1, 4):
         result = trainer.step(real(), collect_stats=True)
         assert result["step"] == trainer.completed_steps
         assert result["penalty_stats"]["applied"] is True
-        assert trainer.penalty.regularizer.record.calls == index
+        assert trainer.opt_d.record.calls == index
     assert trainer.completed_steps == 3
     # Upstream retains zero-decay checkpoint copies; they must equal current
     # weights exactly rather than accumulate a moving-weight history.
@@ -75,7 +76,7 @@ def test_official_recipe_updates_lora_and_real_prior_keeps_base_frozen():
     assert not torch.equal(generator(codes)[0], generator(codes)[1])
 
 
-@pytest.mark.parametrize("preset", ["rhbi_optimized", "bispf_optimized", "empf"])
+@pytest.mark.parametrize("preset", ["unified_v17", "rhbi_optimized", "bispf_optimized", "empf"])
 def test_checkpoint_replays_next_full_update(preset):
     recipe = get_recipe(preset, z_dim=4, num_particles=16, batch_size=8, total_steps=8,
                         ema_decay=0.0, serve_average=0.0)
@@ -137,8 +138,11 @@ def test_checkpoint_from_another_formulation_is_not_silently_reinterpreted():
     _, historical, _, _ = setup(recipe=recipe)
     historical.step(real())
     _, current, _, _ = setup()
-    with pytest.raises(ValueError, match="recipe does not match"):
-        current.load_state_dict(historical.state_dict())
+    historical_state = historical.state_dict()
+    current_state = current.state_dict()
+    with pytest.raises(ValueError, match="checkpoint schema|recipe does not match"):
+        current.load_state_dict(historical_state)
+    _assert_state_equal(current.state_dict(), current_state)
 
 
 def test_rejects_trainable_or_unknown_targets_before_mutating_host():

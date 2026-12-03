@@ -23,16 +23,15 @@ stages and rendering operations are available.
 ## Install and choose a product
 
 ```bash
-pip install https://github.com/HyperGAN/conceptmod/releases/download/v3.1.2/conceptmod-3.1.2-py3-none-any.whl
+pip install https://github.com/HyperGAN/conceptmod/releases/download/v3.2.0/conceptmod-3.2.0-py3-none-any.whl
 pip install 'git+https://github.com/HyperGAN/anima-conceptmod.git'
 conceptmod backends
 conceptmod validate --backend anima --phrase 'human=robot'
 ```
 
-[Available products](docs/providers.md): SANA, Z-Image, Anima, Krea 2,
-Qwen-Image, FLUX.2 Klein and Supra. Core requires Torch and ParticleGAN; model
-libraries and model weights belong to the products. Core never downloads a
-prompt dataset, picks a GPU or changes process-wide numerical settings.
+Core requires PyTorch 2.13 or later and ParticleGAN 0.16.0. The separate model
+products supply their libraries and weights for SANA, Z-Image, Anima, Krea 2,
+Qwen-Image, FLUX.2 Klein and Supra. [Available products](docs/providers.md)
 
 ## Execute a plan
 
@@ -80,9 +79,9 @@ exact continuation. Weights are raw current weights; weight EMA is disabled.
 - [DSL catalogue](docs/dsl/README.md) and [2-D analysis](docs/2d-analysis.md).
 - [Formulation toys](docs/formulation-toys.md) under `conceptmod.research.toys`,
   available in the source checkout and excluded from the installed core.
-- [Particle LoRA tensor integration](docs/particle-lora.md), using the official
-  ParticleGAN 0.11.0 EMPF preset and optimizer formulas, with `lazy_k=1`
-  (regularization every update) and explicit saved recipes for restoration.
+- Fresh particle-LoRA trainers use ParticleGAN 0.16.0's Unified v17 preset.
+  Regularization runs on every update, and restored trainers use the saved
+  recipe. [Particle LoRA tensor integration](docs/particle-lora.md)
 - [Model-format converters](https://github.com/HyperGAN/conceptmod-converters).
 - [Historical 2.x model proofs](https://github.com/HyperGAN/conceptmod/tree/70f0cb2632190388eb4028ef80066558259494fc/outputs),
   retained as historical evidence rather than new-model qualification.

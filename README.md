@@ -104,3 +104,14 @@ fixtures, not pretrained models or model downloads. Product tests live with
 their implementations. Research and `conceptmod.testing` are source-only and
 are excluded from both wheels and strict editable installs. See
 [distribution checks](docs/distribution.md) for installed-package validation.
+
+## Integration help
+
+For a core bug, [open a pull request](https://github.com/HyperGAN/conceptmod/pulls)
+with a small CPU test that reproduces the problem. A phrase and the expected
+plan are often enough for a compiler bug.
+
+[255labs offers paid integration help](https://255labs.xyz/consulting/ai/custom-ai-pipelines.html?project=conceptmod#contact)
+for teams adding a [model provider](docs/providers.md#provider-contract).
+For example, a CPU test can check which phrases the provider accepts and
+whether a training session resumes from a checkpoint.
